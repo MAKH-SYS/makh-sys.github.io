@@ -175,6 +175,7 @@ h3 { font-size: 1.18rem; }
 .grid { display: grid; gap: 18px; }
 .grid-2 { grid-template-columns: repeat(2, 1fr); }
 .grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid > * { min-width: 0; } /* let wide children (terminals, tables) scroll inside, not the page */
 
 .card {
   background: linear-gradient(180deg, var(--bg-elev), var(--panel));

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milestones — MakhOS</title>
+<meta name="description" content="MakhOS engineering milestones: a from-scratch x86-64 kernel that self-hosts, runs busybox and musl, speaks TCP, mounts ext2, fuzzes itself from ring 0 and ring 3 — and, in Security Edition 2.0, runs on every CPU with a verification layer and isolated cells.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <nav class="nav" aria-label="Primary">
+    <a class="brand" href="index.html"><span class="glyph">🦊</span><span>MAKH<b>OS</b></span></a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="technology.html">Technology</a>
+      <a href="blog.html">Blog</a>
+      <a href="docs.html">Docs</a>
+      <a href="about.html">About</a>
+      <a href="licensing.html" class="cta">Licensing</a>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+
+<section class="section-tight" style="padding-top:44px">
+  <div class="wrap">
+    <p class="eyebrow">Milestones</p>
+    <h1 style="font-size:clamp(1.8rem,4.6vw,2.6rem);margin:6px 0 10px">Built brick by brick — and measured</h1>
+    <p class="lead">Every milestone below is an engineering fact with a test behind it: a phase lands only when its own tests are green and the full in-kernel suite still passes. Nothing here is a roadmap item.</p>
+
+    <div class="stat-row">
+      <div class="stat"><div class="n">240</div><div class="l">in-kernel tests · open kernel v1.4.0</div></div>
+      <div class="stat"><div class="n">379</div><div class="l">tests at the 2.0.0 gate · 1, 2, 4 and 8 CPUs</div></div>
+      <div class="stat"><div class="n">546</div><div class="l">tests, 15&nbsp;797 checks · Security Edition suite today</div></div>
+      <div class="stat"><div class="n">2</div><div class="l">fuzzers · ring 0 and ring 3</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== OPEN KERNEL ===================== -->
+<section style="padding-top:12px">
+  <div class="wrap">
+    <span class="badge green" style="margin-bottom:12px"><span class="dot"></span>Open source · AGPL-3.0 · 1.x</span>
+    <h2 class="section-title">The open kernel</h2>
+    <p class="lead" style="margin-bottom:22px">A single-CPU x86-64 kernel in freestanding C and assembly, with no existing kernel underneath — released as v1.4.0 under the GNU AGPL-3.0.</p>
+
+    <div class="grid grid-2" style="align-items:start">
+      <div class="card">
+        <h3>🧱 Foundations</h3>
+        <ul class="key-list">
+          <li><b>Boots from scratch</b> — GRUB / Multiboot2, GDT and TSS, an IDT, <code class="inline-code">syscall</code>/<code class="inline-code">sysret</code>, and a higher-half kernel.</li>
+          <li><b>Preemptive multitasking</b> — priority run queues, wait queues with timeouts, and POSIX threads with mutexes, condition variables and semaphores.</li>
+          <li><b>Protected user space</b> — ring-3 processes with their own address spaces, copy-on-write, NX and W^X, and faults contained to the process.</li>
+          <li><b>Self-checking memory</b> — a heap integrity walker, stack canaries checked on every context switch, and hardware watchpoints.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🌐 Networking &amp; storage</h3>
+        <ul class="key-list">
+          <li><b>A full TCP/IP stack</b> — PCI and an Intel e1000 driver over DMA, ARP, IPv4, ICMP, UDP and RFC&nbsp;793 TCP behind a POSIX socket API.</li>
+          <li><b>Measured</b> — about 200&nbsp;KB over loopback TCP in about 20&nbsp;ms, and byte-exact transfers under 1-in-7 packet loss.</li>
+          <li><b>Real storage</b> — a VFS with tmpfs, devfs and a tar initrd over virtio-blk, and read/write <code class="inline-code">ext2</code> up to triple-indirect files and multiple block groups.</li>
+          <li><b>Ring-3 networking tools</b> — sockets for user programs, a DNS resolver, <code class="inline-code">curl</code>, <code class="inline-code">wget</code> and <code class="inline-code">nc</code>.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🧩 Userland &amp; self-hosting</h3>
+        <ul class="key-list">
+          <li><b>Real, unmodified binaries</b> — <code class="inline-code">musl</code>-libc and <code class="inline-code">busybox</code> static-PIE executables as ordinary ring-3 processes, with <code class="inline-code">fork</code>/<code class="inline-code">execve</code>/<code class="inline-code">wait4</code>, pipes, job control and signals.</li>
+          <li><b>Self-hosting</b> — <code class="inline-code">tcc</code> and GNU <code class="inline-code">make</code> run on MakhOS, rebuild a program it ships from its own source, and the rebuilt binary runs with the same result.</li>
+          <li><b>It looks like an OS</b> — a framebuffer graphics console, a fennec boot splash, and an interactive line-editing shell with history and about 25 commands.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🔬 Two fuzzers</h3>
+        <ul class="key-list">
+          <li><b>KFUZZ</b> (since Phase 15) — a coverage-guided fuzzer inside ring 0 that survives the CPU faults it provokes and prints the exact seed to replay each one.</li>
+          <li><b>UFUZZ</b> (release 1.4) — typed syscall programs over an 80-call ABI contract, with an independent second model that must agree on all 4099 generated programs.</li>
+          <li><b>Replay and minimization</b> — three planted kernel bugs shrank from 24–26 calls to 2, 1 and 7.</li>
+          <li><b>v1.4.0</b> — 240 in-kernel tests, a stress runner, and CI on every push.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SECURITY EDITION ===================== -->
+<section style="padding-top:12px">
+  <div class="wrap">
+    <span class="badge" style="margin-bottom:12px"><span class="dot"></span>MakhOS Security Edition · 2.0 · commercial license</span>
+    <h2 class="section-title">Symmetric multiprocessing, with a verification layer</h2>
+    <p class="lead" style="margin-bottom:22px">MakhOS 2.0 boots every CPU the firmware reports and runs one scheduler across all of them — built in nine phases, each with a test written to fail first and the full suite passing at 1, 2, 4 and 8 CPUs.</p>
+
+    <div class="table-wrap">
+      <table class="ftable">
+        <thead><tr><th>Phase</th><th>Milestone</th><th>Measured at its gate</th></tr></thead>
+        <tbody>
+          <tr><td><b style="color:var(--text)">S1</b></td><td>Levelled ticket spinlocks and a lockdep-lite checker; every mutable global audited</td><td>95 critical sections converted; audit 85 → 0 violations</td></tr>
+          <tr><td><b style="color:var(--text)">S2</b></td><td>ACPI (MADT), Local APIC and I/O APIC, LAPIC timer</td><td>MADT CPU count matches an independent count at 1, 2, 4, 8</td></tr>
+          <tr><td><b style="color:var(--text)">S3</b></td><td>Application-processor boot (INIT-SIPI-SIPI) — first code on more than one CPU</td><td>every AP online and verified at 1, 2, 4, 8 CPUs</td></tr>
+          <tr><td><b style="color:var(--text)">S4</b></td><td>IPIs and TLB shootdown</td><td>a skipped flush is caught by its canary</td></tr>
+          <tr><td><b style="color:var(--text)">S5</b></td><td>One scheduler on every CPU; affinity; signals across CPUs</td><td>4 CPU-bound programs ×2.88 faster on 4 CPUs</td></tr>
+          <tr><td><b style="color:var(--text)">S6</b></td><td>Deterministic simulator (x86-TSO) running the real locks and scheduler; KCSAN-lite</td><td>5&nbsp;×&nbsp;10<sup>6</sup> schedules, 0 failures</td></tr>
+          <tr><td><b style="color:var(--text)">S7</b></td><td>The silent cell: one CPU with no tick, no IPIs, a deferred TLB flush</td><td>0 interrupts on the cell's CPU in 20/20 stress runs</td></tr>
+          <tr><td><b style="color:var(--text)">S8</b></td><td>The fuzz cell: faults and hangs contained on one CPU</td><td>1000 faults on the cell, 0 on root; 60/60 replays</td></tr>
+          <tr><td><b style="color:var(--text)">S9</b></td><td>The 2.0.0 release gate</td><td>379 tests at 1, 2, 4 and 8 CPUs; stress 0 failed</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="color:var(--muted);margin-top:18px">Since 2.0.0 the Security Edition has kept growing under the same rules: its full in-kernel suite now runs <strong style="color:var(--text)">546 tests and 15&nbsp;797 checks</strong>, all passing.</p>
+
+    <div class="callout">
+      <div class="label">How a milestone is counted</div>
+      <p style="margin:0;color:var(--muted)">A test that failed before the change; a positive and a negative canary for every oracle; criteria written down before an evaluation runs; and numbers measured, not judged. Figures taken under QEMU-TCG are labelled as such — latency, jitter and cache behaviour wait for real hardware rather than being claimed from an emulator.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CTA ===================== -->
+<section style="padding-top:12px">
+  <div class="wrap">
+    <div class="band">
+      <h2>Read how each brick was laid</h2>
+      <p>The engineering write-ups cover the SMP journey, deterministic concurrency testing, both cells and both fuzzers.</p>
+      <div class="btn-row" style="justify-content:center">
+        <a class="btn btn-primary" href="blog-smp-brick-by-brick.html">MakhOS 2.0, brick by brick</a>
+        <a class="btn btn-ghost" href="blog.html">All posts</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-col" style="max-width:300px">
+        <div class="brand" style="margin-bottom:10px"><span class="glyph">🦊</span><span>MAKH<b>OS</b></span></div>
+        <p style="color:var(--faint);font-size:0.86rem;margin:0">A from-scratch x86-64 operating system kernel by MAKH-SYS. Open core under AGPL-3.0, with a commercial edition.</p>
+      </div>
+      <div class="footer-col"><h4>Project</h4><a href="technology.html">Technology</a><a href="blog.html">Blog</a><a href="docs.html">Documentation</a><a href="milestones.html">Milestones</a></div>
+      <div class="footer-col"><h4>Organization</h4><a href="about.html">About MAKH-SYS</a><a href="licensing.html">Licensing</a><a href="about.html#contact">Contact</a></div>
+      <div class="footer-col"><h4>Source</h4><a href="https://github.com/MAKH-SYS/MAKH" target="_blank" rel="noopener">GitHub ↗</a><a href="https://github.com/MAKH-SYS/MAKH/releases/tag/v1.4.0" target="_blank" rel="noopener">Release v1.4.0 ↗</a></div>
+    </div>
+    <div class="footer-bottom">
+      <span class="lic">AGPL-3.0 open core + commercial edition · © 2026 MAKH-SYS</span>
+      <span>Built brick by brick</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

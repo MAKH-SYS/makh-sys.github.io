@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MakhOS — a from-scratch x86-64 kernel that fuzzes itself</title>
-<meta name="description" content="MakhOS is a from-scratch x86-64 operating system kernel that fuzzes itself from ring 0 and from ring 3 — and compiles itself. Open source (AGPL-3.0) with a commercial edition, from MAKH-SYS.">
+<meta name="description" content="MakhOS is a from-scratch x86-64 operating system kernel that fuzzes itself from ring 0 and from ring 3 — and compiles itself. Open source (AGPL-3.0), with a commercial Security Edition that adds symmetric multiprocessing and a verification layer, from MAKH-SYS.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -48,7 +48,7 @@
         <span class="sep">·</span>
         <b>Release v1.4.0</b>
         <span class="sep">·</span>
-        <b>Commercial edition available</b>
+        <b>Security Edition 2.0 (SMP) · commercial license</b>
       </div>
     </div>
     <div class="hero-logo">
@@ -190,13 +190,45 @@ Running a user-space shell (ring 3) on MAKH's own kernel.
   </div>
 </section>
 
+<!-- ===================== SECURITY EDITION 2.0 ===================== -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow">MakhOS Security Edition · 2.0</p>
+    <h2 class="section-title">Every CPU, with a verification layer built in</h2>
+    <p class="lead">MakhOS 2.0 boots every CPU the firmware reports and runs one scheduler across all of them — built in nine phases, each with a test written to fail first, and the full suite passing at 1, 2, 4 and 8 CPUs. Available under commercial license.</p>
+
+    <div class="grid grid-3" style="margin-top:28px">
+      <a class="card" href="blog-smp-brick-by-brick.html">
+        <span class="ico">🧮</span>
+        <h3>SMP, brick by brick</h3>
+        <p>Levelled spinlocks and lockdep-lite, ACPI and the APICs, AP boot, TLB shootdown and one scheduler on every CPU — with the numbers measured at every gate.</p>
+        <span class="more">The SMP journey →</span>
+      </a>
+      <a class="card" href="blog-deterministic-concurrency.html">
+        <span class="ico">🎲</span>
+        <h3>Deterministic concurrency testing</h3>
+        <p>The real kernel locks and scheduler run under a seeded simulator with x86-TSO store buffers, PCT and KCSAN-lite — every race replays from one seed.</p>
+        <span class="more">The simulator →</span>
+      </a>
+      <a class="card" href="blog-smp.html">
+        <span class="ico">🧊</span>
+        <h3>Isolated cells</h3>
+        <p>One CPU taken out of the scheduler: a silent cell with no tick and no IPIs, or a fuzz cell where faults and hangs are contained on that core.</p>
+        <span class="more">The fuzz cell →</span>
+      </a>
+    </div>
+
+    <p style="color:var(--muted);margin-top:18px">Self-hosting, busybox and musl, TCP, ext2, two fuzzers, nine SMP phases — <a href="milestones.html">see every milestone →</a></p>
+  </div>
+</section>
+
 <!-- ===================== LICENSING CTA BAND ===================== -->
 <section style="padding-top:0">
   <div class="wrap">
     <div class="band">
       <p class="eyebrow" style="text-align:center">Open core · Commercial edition</p>
-      <h2>Build on the open kernel, or license the edition you need</h2>
-      <p>MakhOS is dual-licensed: free under the GNU AGPL-3.0 for everyone who shares their modifications, and available under a commercial license for products, appliances and hosted services that need to keep their changes private.</p>
+      <h2>Build on the open kernel, or license the Security Edition</h2>
+      <p>MakhOS is dual-licensed: the open kernel is free under the GNU AGPL-3.0 for everyone who shares their modifications, and available under a commercial license for products, appliances and hosted services that need to keep their changes private. The Security Edition — for security teams, research labs and appliance or embedded vendors that need isolation and verified concurrency — comes with a commercial license, support and custom work.</p>
       <div class="btn-row" style="justify-content:center">
         <a class="btn btn-primary btn-lg" href="licensing.html">See licensing options</a>
         <a class="btn btn-ghost btn-lg" href="about.html">About MAKH-SYS</a>
@@ -220,6 +252,7 @@ Running a user-space shell (ring 3) on MAKH's own kernel.
         <a href="technology.html">Technology</a>
         <a href="blog.html">Blog</a>
         <a href="docs.html">Documentation</a>
+        <a href="milestones.html">Milestones</a>
       </div>
       <div class="footer-col">
         <h4>Organization</h4>

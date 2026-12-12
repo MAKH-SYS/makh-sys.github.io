@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Licensing — MakhOS</title>
-<meta name="description" content="MakhOS is dual-licensed: free under the GNU AGPL-3.0, or available under a commercial license for proprietary and hosted use. Plus a teaser of the MakhOS Security Edition (2.0).">
+<meta name="description" content="MakhOS is dual-licensed: the open kernel is free under the GNU AGPL-3.0, or available under a commercial license for proprietary and hosted use. MakhOS Security Edition 2.0 — SMP with a verification layer — is offered under commercial license.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@
   <div class="wrap">
     <p class="eyebrow">Licensing</p>
     <h1 style="font-size:clamp(1.8rem,4.6vw,2.6rem);margin:6px 0 10px">Dual-licensed: open core, commercial edition</h1>
-    <p class="lead">MakhOS is dual-licensed — you choose the license that fits how you use it. The open kernel is free under the GNU AGPL-3.0; a commercial license covers proprietary and hosted use that needs to keep its changes private.</p>
+    <p class="lead">MakhOS is dual-licensed — you choose the license that fits how you use it. The open kernel (release v1.4.0) is free under the GNU AGPL-3.0, and stays that way; a commercial license covers proprietary and hosted use that needs to keep its changes private. The <strong>MakhOS Security Edition (2.0)</strong> is offered under commercial license.</p>
   </div>
 </section>
 
@@ -85,17 +85,78 @@
   </div>
 </section>
 
-<!-- ===================== SECURITY EDITION TEASER ===================== -->
+<!-- ===================== TWO EDITIONS ===================== -->
+<section style="padding-top:12px">
+  <div class="wrap">
+    <h2 class="section-title">Two editions, one clear model</h2>
+    <div class="table-wrap" style="margin-top:16px">
+      <table class="ftable">
+        <thead>
+          <tr><th>&nbsp;</th><th>MakhOS open kernel</th><th>MakhOS Security Edition</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b style="color:var(--text)">Release</b></td><td>v1.4.0 (single CPU)</td><td>2.0 (symmetric multiprocessing)</td></tr>
+          <tr><td><b style="color:var(--text)">License</b></td><td>GNU AGPL-3.0, or commercial</td><td>Commercial license</td></tr>
+          <tr><td><b style="color:var(--text)">Includes</b></td><td>The full kernel, networking, ext2, the shell, self-hosting, KFUZZ and UFUZZ</td><td>Everything in the open kernel, plus SMP, the verification layer and isolated cells</td></tr>
+          <tr><td><b style="color:var(--text)">Support &amp; warranty</b></td><td>Available with a commercial license</td><td>Available, per agreement</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SECURITY EDITION ===================== -->
 <section style="padding-top:12px">
   <div class="wrap">
     <div class="band" style="text-align:left">
-      <span class="badge" style="margin-bottom:12px"><span class="dot"></span>MakhOS Security Edition · 2.0 · coming soon</span>
+      <span class="badge" style="margin-bottom:12px"><span class="dot"></span>MakhOS Security Edition · 2.0 · available under commercial license</span>
       <h2 style="font-size:clamp(1.5rem,3.4vw,2rem)">MakhOS Security Edition</h2>
-      <!-- Teaser copy below is used verbatim as provided; no technical specifics or numbers added. -->
-      <p style="max-width:68ch;font-size:1.08rem;color:var(--text)">MakhOS Security Edition brings symmetric multiprocessing with a built-in verification layer — deterministic concurrency testing, strict per-CPU partitioning into isolated cells, and a self-fuzzing scheduler. Available under commercial license.</p>
+      <p style="max-width:68ch;font-size:1.08rem;color:var(--text);margin:0 0 12px">MakhOS Security Edition brings symmetric multiprocessing with a built-in verification layer — deterministic concurrency testing, strict per-CPU partitioning into isolated cells, and a self-fuzzing scheduler. Available under commercial license.</p>
+      <p style="max-width:68ch;margin:0 0 12px">All nine SMP phases are complete: the kernel boots and schedules on every CPU the firmware reports, and its full in-kernel suite passes at 1, 2, 4 and 8 CPUs. The Security Edition also includes a from-scratch VMX hypervisor built for security research.</p>
       <div class="btn-row" style="margin-top:20px">
         <a class="btn btn-primary" href="#contact">Contact us for a commercial license</a>
-        <a class="btn btn-ghost" href="technology.html">Explore the open kernel</a>
+        <a class="btn btn-ghost" href="blog-smp-brick-by-brick.html">How 2.0 was built</a>
+        <a class="btn btn-ghost" href="milestones.html">Milestones</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:12px">
+  <div class="wrap">
+    <h2 class="section-title">Who the Security Edition is for</h2>
+    <p class="lead" style="margin-bottom:22px">Teams that need a kernel they can reason about: isolation they can measure, concurrency that has been verified, and results that replay.</p>
+    <div class="grid grid-3">
+      <div class="card">
+        <span class="ico">🛡️</span>
+        <h3>Security teams</h3>
+        <p>A from-scratch x86-64 kernel with no inherited code base, where CPUs can be partitioned into isolated cells and a fault or a hang is contained on one core — reported with its seed instead of taking the machine down.</p>
+      </div>
+      <div class="card">
+        <span class="ico">🔬</span>
+        <h3>Research labs</h3>
+        <p>A platform for systems and security research with the instruments built in: two fuzzers, a deterministic concurrency simulator, KCSAN-lite race detection, and replay from a single seed.</p>
+      </div>
+      <div class="card">
+        <span class="ico">📦</span>
+        <h3>Appliance &amp; embedded vendors</h3>
+        <p>Products that need isolation and verified concurrency on multi-core x86-64 — CPUs partitioned into cells, each with one job — with your changes kept private under the commercial license.</p>
+      </div>
+    </div>
+
+    <h2 class="section-title" style="margin-top:40px">What you get</h2>
+    <div class="grid grid-3" style="margin-top:18px">
+      <div class="card">
+        <h3>A commercial license</h3>
+        <p>Use the open kernel or the Security Edition in proprietary products, appliances and hosted services, without the AGPL's source obligations. Terms per agreement.</p>
+      </div>
+      <div class="card">
+        <h3>Support</h3>
+        <p>Warranty, indemnification and guaranteed support, at the level the agreement sets — from the people who built the kernel brick by brick.</p>
+      </div>
+      <div class="card">
+        <h3>Custom work</h3>
+        <p>Engineering on the kernel for your use case, scoped per agreement and held to the same rules: a test that fails first, and numbers that are measured.</p>
       </div>
     </div>
   </div>
@@ -106,7 +167,7 @@
   <div class="wrap" style="max-width:740px">
     <div class="card center" style="padding:30px">
       <h2 class="section-title" style="margin-bottom:8px">Contact us for a commercial license</h2>
-      <p style="color:var(--muted);max-width:52ch;margin:0 auto 18px">Tell us how you plan to use MakhOS — embedded, hosted, or a modified service — and we'll find the right license, support level and terms.</p>
+      <p style="color:var(--muted);max-width:52ch;margin:0 auto 18px">Tell us how you plan to use MakhOS — the open kernel or the Security Edition; embedded, hosted, or a modified service — and we'll find the right license, support level and terms.</p>
       <a class="btn btn-primary" href="mailto:makh.sys.contact@gmail.com?subject=MakhOS%20commercial%20license%20enquiry">Email makh.sys.contact@gmail.com</a>
       <p style="color:var(--faint);font-size:0.82rem;margin-top:14px">
         <a href="https://github.com/MAKH-SYS" target="_blank" rel="noopener">@MAKH-SYS</a>.
@@ -124,7 +185,7 @@
         <div class="brand" style="margin-bottom:10px"><span class="glyph">🦊</span><span>MAKH<b>OS</b></span></div>
         <p style="color:var(--faint);font-size:0.86rem;margin:0">A from-scratch x86-64 operating system kernel by MAKH-SYS. Open core under AGPL-3.0, with a commercial edition.</p>
       </div>
-      <div class="footer-col"><h4>Project</h4><a href="technology.html">Technology</a><a href="blog.html">Blog</a><a href="docs.html">Documentation</a></div>
+      <div class="footer-col"><h4>Project</h4><a href="technology.html">Technology</a><a href="blog.html">Blog</a><a href="docs.html">Documentation</a><a href="milestones.html">Milestones</a></div>
       <div class="footer-col"><h4>Organization</h4><a href="about.html">About MAKH-SYS</a><a href="licensing.html">Licensing</a><a href="about.html#contact">Contact</a></div>
       <div class="footer-col"><h4>Source</h4><a href="https://github.com/MAKH-SYS/MAKH" target="_blank" rel="noopener">GitHub ↗</a><a href="https://github.com/MAKH-SYS/MAKH/releases/tag/v1.4.0" target="_blank" rel="noopener">Release v1.4.0 ↗</a></div>
     </div>

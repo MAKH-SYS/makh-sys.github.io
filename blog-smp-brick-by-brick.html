@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MakhOS 2.0: symmetric multiprocessing, brick by brick — MakhOS</title>
+<meta name="description" content="How MakhOS went from one CPU to every CPU in nine phases — lock discipline, ACPI and the APICs, AP boot, TLB shootdown, an SMP scheduler, a deterministic simulator, and isolated cells — each brick with a test written to fail first, and the numbers measured at every gate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <nav class="nav" aria-label="Primary">
+    <a class="brand" href="index.html"><span class="glyph">🦊</span><span>MAKH<b>OS</b></span></a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="technology.html">Technology</a>
+      <a href="blog.html" class="active">Blog</a>
+      <a href="docs.html">Docs</a>
+      <a href="about.html">About</a>
+      <a href="licensing.html" class="cta">Licensing</a>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+<article class="article" style="padding:48px 16px">
+  <p class="eyebrow"><a href="blog.html" style="color:var(--accent)">← Blog</a> · SMP · MakhOS 2.0</p>
+  <h1>MakhOS 2.0: symmetric multiprocessing, brick by brick</h1>
+  <p class="meta">MakhOS engineering · MakhOS Security Edition 2.0 (SMP) · commercial edition</p>
+
+  <p>MakhOS 1.x ran on one CPU. <strong>MakhOS 2.0 boots every CPU the firmware reports</strong> and runs one scheduler across all of them, with real lock discipline underneath — and then turns the extra cores into a verification instrument. It did not arrive in one jump. It was built in nine phases, S1 to S9, on top of a test harness (S0), and every phase had to pass the whole in-kernel suite on 1, 2, 4 and 8 CPUs before the next one began.</p>
+
+  <p>This post walks through those phases with the numbers recorded at each gate. The companion posts go deeper on three of them: <a href="blog-deterministic-concurrency.html">deterministic concurrency testing</a>, <a href="blog-silent.html">the silent cell</a> and <a href="blog-smp.html">the fuzz cell</a>.</p>
+
+  <h2>The rules of the build</h2>
+  <p>The same four rules applied to every brick:</p>
+  <ul>
+    <li><strong>Fail first.</strong> Each brick lands with a test that was run <em>before</em> the change and failed. A test that has never failed has not shown it can.</li>
+    <li><strong>Canaries both ways.</strong> Every oracle has a positive canary (a planted fault it must catch) and a negative one (a correct run it must not flag).</li>
+    <li><strong>No regression.</strong> The full in-kernel suite passes at every CPU count, plus a stress runner of back-to-back boots.</li>
+    <li><strong>Measured, not judged.</strong> Evaluations are run against criteria written down <em>before</em> the work. Under QEMU-TCG, times are the host's seen through an emulator, so they are reported as measurements with that label — and anything that needs real silicon (x2APIC, TSC-deadline, PCID, latency and jitter) is marked as pending hardware rather than claimed.</li>
+  </ul>
+
+  <h2>Nine phases at a glance</h2>
+  <div class="table-wrap" style="margin:18px 0 8px">
+    <table class="ftable">
+      <thead><tr><th>Phase</th><th>What it added</th><th>Full suite at its gate</th></tr></thead>
+      <tbody>
+        <tr><td><b style="color:var(--text)">S0</b></td><td>A multi-CPU test harness and a baseline</td><td>240/240 (unchanged kernel)</td></tr>
+        <tr><td><b style="color:var(--text)">S1</b></td><td>Lock discipline, still on one CPU</td><td>259/259</td></tr>
+        <tr><td><b style="color:var(--text)">S2</b></td><td>ACPI (MADT), Local and I/O APIC, LAPIC timer</td><td>274/274</td></tr>
+        <tr><td><b style="color:var(--text)">S3</b></td><td>Application-processor boot (INIT-SIPI-SIPI)</td><td>279/279</td></tr>
+        <tr><td><b style="color:var(--text)">S4</b></td><td>IPIs and TLB shootdown</td><td>294/294</td></tr>
+        <tr><td><b style="color:var(--text)">S5</b></td><td>The scheduler on every CPU, signals across CPUs</td><td>336/336</td></tr>
+        <tr><td><b style="color:var(--text)">S6</b></td><td>A deterministic simulator and KCSAN-lite</td><td>338/338</td></tr>
+        <tr><td><b style="color:var(--text)">S7</b></td><td>Cells v1: the silent cell and channels</td><td>362/362</td></tr>
+        <tr><td><b style="color:var(--text)">S8</b></td><td>The fuzz cell: faults and hangs contained</td><td>378/378</td></tr>
+        <tr><td><b style="color:var(--text)">S9</b></td><td>The 2.0.0 release gate</td><td>379 tests</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="color:var(--faint);font-size:0.86rem">From S3 on, each gate count holds at 1, 2, 4 and 8 CPUs.</p>
+
+  <h2>S0 — a harness before a kernel change</h2>
+  <p>Before touching the kernel, the build learned to run the whole suite on <em>N</em> CPUs with one command, and to refuse a CPU count outside 1–8. Its negative canary is a fake runner that passes every test but quietly drops the CPU count: the matrix must report it and fail. The unchanged 1.x kernel passed 240/240 at 1, 2 and 4 CPUs — with the extra CPUs still parked in firmware, so this proved the harness, not the kernel.</p>
+
+  <h2>S1 — lock discipline, still on one CPU</h2>
+  <p>The first real brick ran on a single CPU on purpose: make every piece of shared state either protected by a named lock or genuinely per-CPU <em>before</em> a second CPU exists, so ordering mistakes show up reproducibly instead of as rare races.</p>
+  <ul>
+    <li>A fair <strong>ticket spinlock</strong> that carries a name and a <strong>level</strong>. Locks must be taken in level order — from the file-descriptor table on the outside down to leaf device locks on the inside.</li>
+    <li><strong>lockdep-lite</strong>: each CPU keeps the stack of locks it holds and reports an out-of-order acquire, a re-entry, a release of a lock not held, or nesting deeper than 16.</li>
+    <li>All <strong>95</strong> interrupts-off critical sections in the kernel were converted, subsystem by subsystem, each conversion with a coverage test that proves the path takes its named lock.</li>
+    <li>An audit that fails the build on any raw interrupt toggle without a written reason: <strong>85</strong> violations on the tree before the conversion, <strong>0</strong> after.</li>
+  </ul>
+  <p>The cost, measured by running the old and new kernels alternately on the same host: the suite took <strong>+3.4%</strong> wall time with 19 more tests in it. Most of a suite run is fixed waits, so that bounds the cost rather than isolating it.</p>
+
+  <h2>S2 — ACPI and the APICs</h2>
+  <p>Device interrupts moved from the 8259 to the I/O APIC, and the tick from the PIT to the local APIC timer, calibrated against the PIT. ACPI tables are checksum-verified; the MADT parser is a pure function, so the tests feed it corrupted copies — a flipped bit, a truncated header, an entry past the end — and require each to be rejected. The CPU count from the MADT is checked against an independent source and agrees at 1, 2, 4 and 8 CPUs.</p>
+  <p>Fail-first earned its keep here. A new test measures the tick against a polled PIT channel, without interrupts — and in APIC mode the clock was running at <strong>twice its rate</strong>: the PIT's square-wave mode produced two edges per period on the I/O APIC. The existing time tests were too lenient to notice. Before the fix the test counted 40 ticks per 200&nbsp;ms; after it, 20. The legacy 8259/PIT path remains available behind a boot option, and the suite passes in both modes.</p>
+
+  <h2>S3 — the first code on more than one CPU</h2>
+  <p>A 16→32→64-bit trampoline, a per-CPU GDT, TSS, interrupt stack and GS block, and the INIT-SIPI-SIPI sequence bring every application processor into long mode, one at a time. A stage byte in the trampoline tells the boot CPU exactly how far an AP got. This was the 2.0.0-alpha milestone.</p>
+  <p>The checks are strict: the CPUs online must equal the MADT's count and the independent count, at 1, 2, 4 and 8 CPUs, and every AP must report its own distinct identity and the right control-register state. The negative test withholds the SIPI from one AP: the boot CPU times out, reports that the AP never left reset, counts it offline — and then a real INIT-SIPI-SIPI brings the same AP back.</p>
+
+  <h2>S4 — IPIs and TLB shootdown</h2>
+  <p>Inter-processor interrupts for reschedule, remote function call and TLB shootdown, each with per-CPU counters. One rule is enforced in code: <strong>never wait for another CPU with interrupts off</strong> — two CPUs doing so deadlock — so such a request is refused before any IPI is sent.</p>
+  <p>Each address space tracks which CPUs have it loaded, and every page-table change follows one order: change the entry, flush every CPU in that mask, and only then free the old frame. The emulator was measured first: QEMU keeps a stale TLB entry until it is invalidated, so a missing flush is visible — and the canary that skips the flush does read the old value.</p>
+  <p>Measured cost (TSC cycles under TCG, where the ratios matter more than the absolute values): a shootdown of a space no other CPU holds costs about <strong>500 cycles</strong>, as before S4; every other CPU holding the space adds about <strong>50&nbsp;000</strong>. That is why the mask matters — a process that has only ever run on one CPU never pays for the others.</p>
+
+  <h2>S5 — the scheduler on every CPU</h2>
+  <p>S5 was the largest phase, in five steps: system calls and page faults with interrupts on (required once a shootdown may need to wait for another CPU); an idle thread and a local tick on every CPU; <strong>one run queue</strong> shared by all CPUs, with CPU affinity, a reaper thread and per-thread FPU/SSE and segment state so a thread survives migration; signals delivered to a thread running on another CPU — including a program that never makes a system call; and finally a set of measurements.</p>
+  <p>The plan named four refinements, each <em>kept only if a test showed it was worth it</em>:</p>
+  <ul>
+    <li><strong>A full barrier in the wake-up handshake</strong> — proven needed: a two-CPU store-buffer litmus test over 100&nbsp;000 rounds saw 13–115 reorderings without it and 0 with it.</li>
+    <li><strong>Preemption at the last unlock</strong> — shown: a more urgent woken thread runs before the waker continues. Waking a thread on an idle CPU takes about 0.025 of a tick with the IPI, against about 0.6 without.</li>
+    <li><strong>Preferring a thread's last CPU</strong> — <em>not</em> shown to help. Cache warmth cannot be measured under an emulator, so it stays pending hardware.</li>
+    <li><strong>A race-stress engine</strong> — built and evaluated against criteria registered before it ran, and it did not meet them. That honest result led directly to S6; the full story is in the <a href="blog-deterministic-concurrency.html">concurrency post</a>.</li>
+  </ul>
+  <p>Four CPU-bound programs run at once finished <strong>×1.54</strong> faster than one after another on 2 CPUs and <strong>×2.88</strong> on 4 CPUs (on a 4-core host, under TCG).</p>
+
+  <h2>S6 — a deterministic simulator for the kernel's concurrent code</h2>
+  <p>Stressing the real kernel can make a race likelier, never certain, and a failure it finds does not replay. S6 runs the kernel's <em>real</em> spinlock, scheduler and futex code on the host, byte-identical, under a simulator where simulated CPUs are fibers, every memory access is a scheduling point, store buffers follow x86-TSO, and one seed decides the whole run. Within seconds it found per-CPU state being read across a preemption — a window one instruction wide that never showed under QEMU. Against its registered criteria it found every in-scope planted bug in 20 of 20 campaigns, and ran <strong>5&nbsp;million</strong> schedules of the kernel as it is without a single failure. <a href="blog-deterministic-concurrency.html">The full write-up →</a></p>
+
+  <h2>S7 — the silent cell</h2>
+  <p>With a multi-CPU kernel that could be trusted, one CPU could be taken <em>out</em> of the scheduler: tick masked, IPIs refused, TLB flush deferred to an epoch gate. Six criteria were registered before the work, and all six were met — including <strong>0 interrupts, 0 IPIs, 0 ticks and 0 locks</strong> on the cell's CPU in 20 of 20 ten-second runs under heavy root stress at 2, 4 and 8 CPUs; <strong>10<sup>5</sup> requests</strong> on each of three echo paths with 0 lost, reordered or corrupted; and <strong>1000</strong> start/stop cycles with every deferred page given back. <a href="blog-silent.html">More on the silent cell →</a></p>
+
+  <h2>S8 — the fuzz cell</h2>
+  <p>The second kind of cell gives one CPU to the kernel's own fuzzer and contains what it provokes. A deliberate-fault target run 1000 times in the cell lands <strong>1000 faults on the cell's CPU and 0 on any root CPU</strong>, at 2, 4 and 8 CPUs; 60 of 60 reports replay with the same verdict from their seed; and a hung target — which used to panic the machine, as the fail-first test showed — is now reported with its seed and the locks it holds, and its CPU quarantined. <a href="blog-smp.html">More on the fuzz cell →</a></p>
+
+  <h2>S9 — the release gate</h2>
+  <p>The last phase added a userspace command for the fuzz cell, the release documentation, and the final gate: <strong>379 in-kernel tests</strong>, about 15&nbsp;000 assertions per run, passing at 1, 2, 4 and 8 CPUs; serial stress at 4 and 8 CPUs with 0 failures; the ring-3 shell smoke test 11/11; and the host-side audits and simulator passing. The system-call table grew to 84, three of them for SMP.</p>
+
+  <div class="stat-row" style="margin:24px 0 8px">
+    <div class="stat"><div class="n">1–8</div><div class="l">CPUs, every count gated</div></div>
+    <div class="stat"><div class="n">379</div><div class="l">tests at the 2.0.0 gate</div></div>
+    <div class="stat"><div class="n">5×10⁶</div><div class="l">simulated schedules, 0 failures</div></div>
+    <div class="stat"><div class="n">1000 / 0</div><div class="l">faults on the cell / on root</div></div>
+  </div>
+
+  <h2>Where it stands</h2>
+  <p>Nothing in the single-CPU behaviour was dropped: one CPU still boots and passes the whole suite, and the legacy interrupt path is still there for comparison. The Security Edition has kept growing since 2.0.0, under the same rules — its full in-kernel suite now runs <strong>546 tests and 15&nbsp;797 checks</strong>, all passing.</p>
+  <p>The limits are written down, not papered over: the fuzz cell isolates <em>control</em>, not memory; and every latency, jitter and cache figure waits for bare-metal hardware, because an emulator is not a benchmark.</p>
+
+  <p>MakhOS Security Edition 2.0 — symmetric multiprocessing with a verification layer built in — is available under commercial license.</p>
+
+  <p style="margin-top:28px"><a class="btn btn-primary" href="licensing.html">See licensing →</a></p>
+
+</article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-col" style="max-width:300px">
+        <div class="brand" style="margin-bottom:10px"><span class="glyph">🦊</span><span>MAKH<b>OS</b></span></div>
+        <p style="color:var(--faint);font-size:0.86rem;margin:0">A from-scratch x86-64 operating system kernel by MAKH-SYS. Open core under AGPL-3.0, with a commercial edition.</p>
+      </div>
+      <div class="footer-col"><h4>Project</h4><a href="technology.html">Technology</a><a href="blog.html">Blog</a><a href="docs.html">Documentation</a><a href="milestones.html">Milestones</a></div>
+      <div class="footer-col"><h4>Organization</h4><a href="about.html">About MAKH-SYS</a><a href="licensing.html">Licensing</a><a href="about.html#contact">Contact</a></div>
+      <div class="footer-col"><h4>Source</h4><a href="https://github.com/MAKH-SYS/MAKH" target="_blank" rel="noopener">GitHub ↗</a><a href="licensing.html">Commercial edition</a></div>
+    </div>
+    <div class="footer-bottom">
+      <span class="lic">AGPL-3.0 open core + commercial edition · © 2026 MAKH-SYS</span>
+      <span>Built brick by brick</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

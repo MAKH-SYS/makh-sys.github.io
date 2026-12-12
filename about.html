@@ -43,11 +43,12 @@
       <div class="card">
         <h3>What we build</h3>
         <p style="margin-bottom:12px">MakhOS boots with GRUB (Multiboot2), draws to a framebuffer graphics console, schedules threads preemptively, runs ring-3 user programs, speaks TCP/IP over a real Intel e1000 NIC, mounts ext2 disks, and even compiles C on itself with <code class="inline-code">tcc</code> + <code class="inline-code">make</code>.</p>
-        <p>Its signature is a pair of fuzzers that attack the kernel from both sides of the privilege boundary — KFUZZ from inside ring 0, UFUZZ from ring 3 through the syscall ABI.</p>
+        <p style="margin-bottom:12px">Its signature is a pair of fuzzers that attack the kernel from both sides of the privilege boundary — KFUZZ from inside ring 0, UFUZZ from ring 3 through the syscall ABI. MakhOS Security Edition 2.0 adds symmetric multiprocessing on every CPU, with a verification layer and isolated cells built in.</p>
+        <a class="more" href="milestones.html">See the milestones →</a>
       </div>
       <div class="card">
         <h3>How we build it</h3>
-        <p style="margin-bottom:12px">Everything is built <strong>brick by brick</strong>: each phase has its own design document and a green test suite, with 240 in-kernel tests, a stress runner, and CI on every push.</p>
+        <p style="margin-bottom:12px">Everything is built <strong>brick by brick</strong>: each phase has its own design document and a green test suite — 240 in-kernel tests in the open kernel, 546 in the Security Edition — with a stress runner and CI on every push.</p>
         <blockquote style="margin:0;padding:10px 16px;border-left:3px solid var(--accent);background:var(--bg-elev);color:var(--muted);border-radius:0 8px 8px 0">Sometimes you have to go backward to move forward — the project once rolled back to its last solid phase and rebuilt, with tests meaner than any user.</blockquote>
       </div>
     </div>
@@ -57,7 +58,7 @@
 <section style="padding-top:12px">
   <div class="wrap">
     <h2 class="section-title">Open core, commercial edition</h2>
-    <p class="lead" style="margin-bottom:22px">MakhOS is split cleanly into an open kernel and a commercial edition, so you can build on the open source and license more only when you need it.</p>
+    <p class="lead" style="margin-bottom:22px">MakhOS is split cleanly into an open kernel and a commercial edition, so you can build on the open source and license more only when you need it. The open kernel stays under the AGPL-3.0; the Security Edition is offered under commercial license.</p>
     <div class="grid grid-2">
       <div class="card">
         <span class="badge green" style="margin-bottom:10px"><span class="dot"></span>Open source</span>
@@ -68,7 +69,7 @@
       <div class="card">
         <span class="badge" style="margin-bottom:10px"><span class="dot"></span>Commercial</span>
         <h3>Commercial license &amp; Security Edition</h3>
-        <p>A commercial license covers proprietary and hosted use that needs to keep its changes private, plus support and a warranty. The forthcoming <strong>MakhOS Security Edition (2.0)</strong> — symmetric multiprocessing with a built-in verification layer — ships under commercial license.</p>
+        <p>A commercial license covers proprietary and hosted use that needs to keep its changes private, plus support, a warranty and custom work. <strong>MakhOS Security Edition (2.0)</strong> — symmetric multiprocessing with a built-in verification layer and isolated cells — is complete and available under commercial license, for security teams, research labs and appliance or embedded vendors that need isolation and verified concurrency.</p>
         <a class="more" href="licensing.html">See licensing →</a>
       </div>
     </div>
@@ -105,7 +106,7 @@
         <div class="brand" style="margin-bottom:10px"><span class="glyph">🦊</span><span>MAKH<b>OS</b></span></div>
         <p style="color:var(--faint);font-size:0.86rem;margin:0">A from-scratch x86-64 operating system kernel by MAKH-SYS. Open core under AGPL-3.0, with a commercial edition.</p>
       </div>
-      <div class="footer-col"><h4>Project</h4><a href="technology.html">Technology</a><a href="blog.html">Blog</a><a href="docs.html">Documentation</a></div>
+      <div class="footer-col"><h4>Project</h4><a href="technology.html">Technology</a><a href="blog.html">Blog</a><a href="docs.html">Documentation</a><a href="milestones.html">Milestones</a></div>
       <div class="footer-col"><h4>Organization</h4><a href="about.html">About MAKH-SYS</a><a href="licensing.html">Licensing</a><a href="about.html#contact">Contact</a></div>
       <div class="footer-col"><h4>Source</h4><a href="https://github.com/MAKH-SYS/MAKH" target="_blank" rel="noopener">GitHub ↗</a><a href="https://github.com/MAKH-SYS/MAKH/releases/tag/v1.4.0" target="_blank" rel="noopener">Release v1.4.0 ↗</a></div>
     </div>
